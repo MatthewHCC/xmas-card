@@ -334,7 +334,7 @@
     <!-- 階段 1：密碼鎖 -->
     <div class="stage active" id="stage-lock">
       <h2>🔒 輸入我們的通關密碼</h2>
-      <p style="font-size:14px; opacity:0.85;">提示：試試 <b>1225</b>（可改成你們的紀念日）</p>
+      <p style="font-size:14px; opacity:0.85;">提示：屬於我們的特別日子</p>
       <div class="dots" id="dots">
         <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
       </div>
@@ -580,7 +580,7 @@
     document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
   }
-  const PASSCODE = '1225';
+  const PASSCODE = '0325';
   let inputCode = '';
   const dots = document.querySelectorAll('.dot');
   const updateDots = () => dots.forEach((d, i) => d.classList.toggle('filled', i < inputCode.length));
