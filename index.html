@@ -531,17 +531,34 @@
   const bgm = document.getElementById('bgm');
   const musicBtn = document.getElementById('music-btn');
   let audioCtx = null, musicTimer = null, isPlaying = false, mode = 'synth', noteIdx = 0;
+  // 完整 Jingle Bells 副歌（C 大調，共 8 小節）
   const melody = [
-    [659, 0.3], [659, 0.3], [659, 0.6],
-    [659, 0.3], [659, 0.3], [659, 0.6],
-    [659, 0.3], [784, 0.3], [523, 0.45], [587, 0.15], [659, 0.9]
+    // 第 1-2 小節：Jingle bells, jingle bells
+    [659, 0.28], [659, 0.28], [659, 0.56],
+    [659, 0.28], [659, 0.28], [659, 0.56],
+    // 第 3-4 小節：Jingle all the way
+    [659, 0.28], [784, 0.28], [523, 0.42], [587, 0.14], [659, 0.90],
+    // 第 5-6 小節：Oh what fun it is to ride
+    [698, 0.28], [698, 0.28], [698, 0.42], [698, 0.14],
+    [698, 0.28], [659, 0.28], [659, 0.28], [659, 0.14], [659, 0.14],
+    // 第 7-8 小節：In a one-horse open sleigh, hey!
+    [659, 0.28], [587, 0.28], [587, 0.28], [659, 0.28],
+    [587, 0.56], [784, 0.56],
+    // 重複收尾句（接回開頭更順）
+    [659, 0.28], [659, 0.28], [659, 0.56],
+    [659, 0.28], [659, 0.28], [659, 0.56],
+    [659, 0.28], [784, 0.28], [523, 0.42], [587, 0.14], [659, 0.90],
+    [698, 0.28], [698, 0.28], [698, 0.42], [698, 0.14],
+    [698, 0.28], [659, 0.28], [659, 0.28], [659, 0.14], [659, 0.14],
+    [784, 0.28], [784, 0.28], [698, 0.28], [587, 0.28],
+    [523, 1.00]
   ];
   function playNote() {
     if (!isPlaying || mode !== 'synth' || !audioCtx) return;
     const [freq, dur] = melody[noteIdx];
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = 'sine';
+    osc.type = 'triangle';
     osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
