@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>🎄 給妳的專屬聖誕驚喜</title>
+<meta property="og:title" content="🎄 給妳的專屬聖誕驚喜" />
+<meta property="og:description" content="輸入通關密碼、拆開禮物盒，一起過聖誕節吧！" />
+<meta property="og:image" content="photo-1.png" />
+<style>
+  :root {
+    --bg-1: #062119;
+    --bg-2: #0d3b2e;
+    --glass-bg: rgba(255, 255, 255, 0.11);
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --gold: #f6d365;
+    --yes-bg: linear-gradient(135deg, #ff6b6b, #ff8e53);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: radial-gradient(circle at top, #134e3e 0%, var(--bg-2) 45%, var(--bg-1) 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(16px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
+  }
+
+  /* 桌機預覽時也鎖定直立手機比例（iPhone Pro 直立感），手機本身則滿版直立 */
+  .phone-frame {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    min-height: calc(100dvh - 36px - var(--safe-top) - var(--safe-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 背景 7 張隨機分散 Sticker 層 */
+  #bg-stickers {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .bg-sticker {
+    position: absolute;
+    object-fit: contain;
+    opacity: 0.72;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+    transform-origin: center center;
+    will-change: transform;
+    user-select: none;
+    animation: bgStickerDrift var(--dur, 6s) ease-in-out var(--delay, 0s) infinite alternate;
+  }
+
+  @keyframes bgStickerDrift {
+    0% {
+      transform: translate3d(0, 0, 0) rotate(calc(var(--rot, 0deg) - 5deg)) scale(var(--scale, 1));
+    }
+    100% {
+      transform: translate3d(var(--dx, 8px), var(--dy, -12px), 0) rotate(calc(var(--rot, 0deg) + 6deg)) scale(calc(var(--scale, 1) * 1.06));
+    }
+  }
+
+  #music-btn {
+    position: fixed;
+    top: calc(14px + var(--safe-top));
+    right: 14px;
+    z-index: 50;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--glass-border);
+    color: #fff;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 402px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 26px 20px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    text-align: center;
+  }
+
+  .stage { display: none; animation: fadeIn 0.45s ease; }
+  .stage.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* 卡片內靜圖微動元件 */
+  .sticker-float {
+    display: inline-block;
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+    transform-origin: bottom center;
+    will-change: transform;
+    animation: stickerBob 2.8s ease-in-out infinite;
+    user-select: none;
+  }
+  .sticker-float.small { width: 58px; height: 58px; }
+  .sticker-float:active {
+    animation: none;
+    transform: scale(1.12) rotate(-4deg);
+  }
+  @keyframes stickerBob {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-6px) rotate(3deg); }
+  }
+
+  /* 階段 1：密碼鎖 */
+  .dots { display: flex; justify-content: center; gap: 14px; margin: 20px 0; }
+  .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    transition: all 0.2s;
+  }
+  .dot.filled { background: var(--gold); border-color: var(--gold); transform: scale(1.2); }
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    max-width: 240px; margin: 0 auto;
+  }
+  .key {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #fff; font-size: 20px; font-weight: 600;
+    height: 54px; border-radius: 16px; cursor: pointer;
+  }
+  .key:active { background: rgba(255, 255, 255, 0.3); transform: scale(0.94); }
+  .shake { animation: shake 0.4s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  /* 階段 2：禮物盒 */
+  .gift-box {
+    font-size: 92px;
+    cursor: pointer;
+    display: inline-block;
+    margin: 18px 0;
+    user-select: none;
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.4));
+    transition: transform 0.15s ease;
+    animation: wobble 2s infinite ease-in-out;
+  }
+  @keyframes wobble {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+  .gift-pop { transform: scale(1.25) rotate(8deg) !important; }
+
+  /* 階段 3：二選一陷阱 */
+  .game-mascot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 64px;
+    margin-top: 8px;
+  }
+  #arena {
+    position: relative;
+    height: 190px;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .btn {
+    border: none; border-radius: 999px; font-weight: 700;
+    cursor: pointer; padding: 12px 24px; font-size: 16px;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), left 0.18s ease, top 0.18s ease;
+  }
+  #yes-btn {
+    background: var(--yes-bg); color: #fff;
+    box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+    z-index: 2;
+  }
+  #no-btn {
+    background: rgba(255, 255, 255, 0.18); color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    z-index: 3;
+  }
+
+  /* 階段 4：3D 信封 + 拍立得 + 兌換券 */
+  .envelope-wrap { perspective: 900px; margin: 12px auto 18px; }
+  .envelope-card {
+    position: relative;
+    background: linear-gradient(145deg, #fffaf0, #f5e6d3);
+    color: #3a2e2a;
+    border-radius: 16px;
+    padding: 20px;
+    text-align: left;
+    line-height: 1.7;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    transform-origin: top center;
+    animation: flipOpen 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .letter-sticker {
+    float: right;
+    margin: 0 0 6px 10px;
+  }
+  @keyframes flipOpen {
+    from { opacity: 0; transform: rotateX(-80deg); }
+    to { opacity: 1; transform: rotateX(0deg); }
+  }
+
+  .polaroid-wrap {
+    margin-top: 18px;
+    background: #fff;
+    color: #333;
+    padding: 10px 10px 14px;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    transform: rotate(-1.5deg);
+  }
+  .polaroid-media {
+    width: 100%;
+    height: 190px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #ffd1dc, #ffeaa7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    overflow: hidden;
+  }
+  .polaroid-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .polaroid-caption { margin-top: 10px; font-size: 14px; font-weight: 600; color: #555; }
+  .carousel-nav { display: flex; justify-content: space-between; margin-top: 8px; }
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.2); border: none; color: #fff;
+    padding: 6px 12px; border-radius: 12px; font-size: 13px; cursor: pointer;
+  }
+
+  .coupons {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px;
+  }
+  .coupon { perspective: 600px; height: 84px; cursor: pointer; }
+  .coupon-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.6s; transform-style: preserve-3d;
+  }
+  .coupon.flipped .coupon-inner { transform: rotateY(180deg); }
+  .coupon-face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    padding: 6px; font-size: 12px; font-weight: 700; text-align: center;
+  }
+  .coupon-front { background: linear-gradient(135deg, #f6d365, #fda085); color: #3b2615; }
+  .coupon-back {
+    background: rgba(255, 255, 255, 0.92); color: #c0392b;
+    transform: rotateY(180deg); border: 2px dashed #e67e22;
+  }
+
+  .confetti {
+    position: fixed; z-index: 99; pointer-events: none; font-size: 22px;
+    animation: fall 2.6s ease-out forwards;
+  }
+  @keyframes fall {
+    0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) rotate(540deg); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sticker-float, .gift-box, .bg-sticker { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow-canvas"></canvas>
+<div id="bg-stickers" aria-hidden="true"></div>
+<audio id="bgm" src="bgm.mp3" loop preload="none"></audio>
+<button id="music-btn" title="開關音樂">🔇</button>
+
+<div class="phone-frame">
+  <div class="card">
+    <!-- 階段 1：密碼鎖 -->
+    <div class="stage active" id="stage-lock">
+      <h2>🔒 輸入我們的通關密碼</h2>
+      <p style="font-size:14px; opacity:0.85;">提示：試試 <b>1225</b>（可改成你們的紀念日）</p>
+      <div class="dots" id="dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <div class="keypad">
+        <button class="key" data-n="1">1</button><button class="key" data-n="2">2</button><button class="key" data-n="3">3</button>
+        <button class="key" data-n="4">4</button><button class="key" data-n="5">5</button><button class="key" data-n="6">6</button>
+        <button class="key" data-n="7">7</button><button class="key" data-n="8">8</button><button class="key" data-n="9">9</button>
+        <button class="key" id="key-clear" style="font-size:14px;">清除</button>
+        <button class="key" data-n="0">0</button>
+        <button class="key" id="key-back" style="font-size:14px;">刪除</button>
+      </div>
+    </div>
+
+    <!-- 階段 2：禮物盒 -->
+    <div class="stage" id="stage-gift">
+      <h2>🎄 有一份聖誕禮物寄到了</h2>
+      <p id="gift-hint" style="font-size:15px; color:var(--gold);">連點禮物盒 3 下拆開它！</p>
+      <div class="gift-box" id="gift-box">🎁</div>
+    </div>
+
+    <!-- 階段 3：二選一陷阱 -->
+    <div class="stage" id="stage-game">
+      <h2>🎅 聖誕小提問</h2>
+      <div class="game-mascot">
+        <img class="sticker-float" src="dog-static.png" alt="小狗裝飾"
+             onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'🐶', style:'font-size:46px;'}));" />
+        <p id="subtitle" style="font-size:15px; margin:0; color:#ffeaa7; text-align:left;">
+          今年聖誕節，也願意和我一起過嗎？
+        </p>
+      </div>
+      <div id="arena">
+        <button class="btn" id="yes-btn">好呀 ❤️</button>
+        <button class="btn" id="no-btn">再考慮一下</button>
+      </div>
+    </div>
+
+    <!-- 階段 4：信件 + 拍立得 + 兌換券 -->
+    <div class="stage" id="stage-letter">
+      <h2>💌 聖誕快樂，我的寶貝！</h2>
+      <div class="envelope-wrap">
+        <div class="envelope-card">
+          <img class="sticker-float small letter-sticker" src="dog-static.png" alt="小狗貼圖"
+               onerror="this.remove();" />
+          謝謝妳今年陪我走過這麼多美好的時光，每一次一起吃飯、旅行和耍廢的瞬間，都是我最珍貴的聖誕禮物。<br><br>
+          未來的每一個聖誕節，我也都想賴在妳身邊。Merry Christmas！❤️
+        </div>
+      </div>
+
+      <div class="polaroid-wrap">
+        <div class="polaroid-media" id="slide-media"></div>
+        <div class="polaroid-caption" id="slide-caption"></div>
+      </div>
+      <div class="carousel-nav">
+        <button class="mini-btn" id="prev-slide">← 上一張</button>
+        <span id="slide-index" style="font-size:12px; align-self:center; opacity:0.8;">1 / 3</span>
+        <button class="mini-btn" id="next-slide">下一張 →</button>
+      </div>
+
+      <p style="font-size:13px; margin:16px 0 6px; color:var(--gold);">✨ 點擊翻開妳的聖誕兌換券</p>
+      <div class="coupons">
+        <div class="coupon" onclick="this.classList.toggle('flipped')">
+          <div class="coupon-inner">
+            <div class="coupon-face coupon-front">🎁 禮物券</div>
+            <div class="coupon-face coupon-back">神秘聖誕禮物一份</div>
+          </div>
+        </div>
+        <div class="coupon" onclick="this.classList.toggle('flipped')">
+          <div class="coupon-inner">
+            <div class="coupon-face coupon-front">🍽️ 美食券</div>
+            <div class="coupon-face coupon-back">想吃什麼我全請客</div>
+          </div>
+        </div>
+        <div class="coupon" onclick="this.classList.toggle('flipped')">
+          <div class="coupon-inner">
+            <div class="coupon-face coupon-front">👑 霸王券</div>
+            <div class="coupon-face coupon-back">無條件聽妳的一天</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="mini-btn" id="replay-btn" style="margin-top:20px; width:100%; padding:10px;">🔄 再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* 0. 背景 Sticker 隨機分散（7 張 x 2 = 14 張，均勻分區 + 抖動） */
+  const bgStickersContainer = document.getElementById('bg-stickers');
+  const bgStickerFiles = [
+    'sticker-1.png',
+    'sticker-2.png',
+    'sticker-3.png',
+    'sticker-4.png',
+    'sticker-5.png',
+    'sticker-6.png',
+    'sticker-7.png'
+  ];
+
+  // 14 個直立畫面錨點（涵蓋上、左、右、下與中段邊緣）
+  const stickerAnchors = [
+    { x: 4,  y: 6 },   { x: 38, y: 4 },   { x: 76, y: 7 },
+    { x: 2,  y: 23 },  { x: 80, y: 24 },
+    { x: 4,  y: 41 },  { x: 79, y: 42 },
+    { x: 3,  y: 59 },  { x: 80, y: 58 },
+    { x: 6,  y: 76 },  { x: 77, y: 75 },
+    { x: 14, y: 89 },  { x: 48, y: 90 },  { x: 78, y: 88 }
+  ];
+
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function renderBgStickers() {
+    bgStickersContainer.innerHTML = '';
+    const doubledFiles = [...bgStickerFiles, ...bgStickerFiles]; // 數量 x 2 = 14 張
+    const shuffledAnchors = shuffleArray(stickerAnchors);
+
+    doubledFiles.forEach((src, idx) => {
+      const anchor = shuffledAnchors[idx % shuffledAnchors.length];
+      const jitterX = (Math.random() - 0.5) * 10; // ±5%
+      const jitterY = (Math.random() - 0.5) * 8;  // ±4%
+      const leftPct = Math.max(1, Math.min(84, anchor.x + jitterX));
+      const topPct  = Math.max(2, Math.min(90, anchor.y + jitterY));
+
+      const size = Math.round(58 + Math.random() * 34); // 58px ~ 92px
+      const rot = Math.round((Math.random() - 0.5) * 36); // -18deg ~ +18deg
+      const scale = (0.88 + Math.random() * 0.24).toFixed(2);
+      const dx = `${Math.round((Math.random() - 0.5) * 18)}px`;
+      const dy = `${Math.round((Math.random() - 0.5) * 20)}px`;
+      const dur = `${(4.5 + Math.random() * 4).toFixed(1)}s`;
+      const delay = `${(-Math.random() * 5).toFixed(1)}s`;
+      const opacity = (0.62 + Math.random() * 0.23).toFixed(2); // 0.62 ~ 0.85
+
+      const img = document.createElement('img');
+      img.className = 'bg-sticker';
+      img.src = src;
+      img.alt = '';
+      img.style.left = `${leftPct}%`;
+      img.style.top = `${topPct}%`;
+      img.style.width = `${size}px`;
+      img.style.height = `${size}px`;
+      img.style.opacity = opacity;
+      img.style.setProperty('--rot', `${rot}deg`);
+      img.style.setProperty('--scale', scale);
+      img.style.setProperty('--dx', dx);
+      img.style.setProperty('--dy', dy);
+      img.style.setProperty('--dur', dur);
+      img.style.setProperty('--delay', delay);
+      img.onerror = () => img.remove();
+
+      bgStickersContainer.appendChild(img);
+    });
+  }
+  renderBgStickers();
+
+  /* 1. 飄雪 */
+  const canvas = document.getElementById('snow-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, flakes = [];
+  function resizeSnow() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resizeSnow();
+  window.addEventListener('resize', resizeSnow);
+  for (let i = 0; i < 65; i++) {
+    flakes.push({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 2.5 + 1, d: Math.random() * 1 + 0.4,
+      drift: (Math.random() - 0.5) * 0.5
+    });
+  }
+  function drawSnow() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    flakes.forEach(f => {
+      ctx.moveTo(f.x, f.y);
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      f.y += f.d; f.x += f.drift;
+      if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+    });
+    ctx.fill();
+    requestAnimationFrame(drawSnow);
+  }
+  drawSnow();
+
+  /* 2. 音樂（優先 bgm.mp3，失敗退回 Web Audio 八音盒） */
+  const bgm = document.getElementById('bgm');
+  const musicBtn = document.getElementById('music-btn');
+  let audioCtx = null, musicTimer = null, isPlaying = false, mode = 'synth', noteIdx = 0;
+  const melody = [
+    [659, 0.3], [659, 0.3], [659, 0.6],
+    [659, 0.3], [659, 0.3], [659, 0.6],
+    [659, 0.3], [784, 0.3], [523, 0.45], [587, 0.15], [659, 0.9]
+  ];
+  function playNote() {
+    if (!isPlaying || mode !== 'synth' || !audioCtx) return;
+    const [freq, dur] = melody[noteIdx];
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+    noteIdx = (noteIdx + 1) % melody.length;
+    musicTimer = setTimeout(playNote, dur * 1000 + 80);
+  }
+  async function startMusic() {
+    if (isPlaying) return;
+    try {
+      await bgm.play();
+      mode = 'mp3';
+      isPlaying = true;
+      musicBtn.textContent = '🎵';
+      return;
+    } catch (_) {
+      mode = 'synth';
+    }
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    isPlaying = true;
+    musicBtn.textContent = '🎵';
+    playNote();
+  }
+  function stopMusic() {
+    isPlaying = false;
+    clearTimeout(musicTimer);
+    bgm.pause();
+    musicBtn.textContent = '🔇';
+  }
+  musicBtn.addEventListener('click', () => (isPlaying ? stopMusic() : startMusic()));
+
+  /* 3. 階段與密碼鎖 */
+  function showStage(id) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  const PASSCODE = '1225';
+  let inputCode = '';
+  const dots = document.querySelectorAll('.dot');
+  const updateDots = () => dots.forEach((d, i) => d.classList.toggle('filled', i < inputCode.length));
+  document.querySelectorAll('.key[data-n]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (inputCode.length >= 4) return;
+      inputCode += btn.dataset.n;
+      updateDots();
+      if (inputCode.length === 4) {
+        if (inputCode === PASSCODE) {
+          setTimeout(() => showStage('stage-gift'), 250);
+        } else {
+          const dotsEl = document.getElementById('dots');
+          dotsEl.classList.add('shake');
+          setTimeout(() => { dotsEl.classList.remove('shake'); inputCode = ''; updateDots(); }, 420);
+        }
+      }
+    });
+  });
+  document.getElementById('key-clear').addEventListener('click', () => { inputCode = ''; updateDots(); });
+  document.getElementById('key-back').addEventListener('click', () => { inputCode = inputCode.slice(0, -1); updateDots(); });
+
+  /* 4. 禮物盒 */
+  let giftClicks = 0;
+  const giftBox = document.getElementById('gift-box');
+  giftBox.addEventListener('click', () => {
+    startMusic();
+    giftClicks++;
+    giftBox.classList.add('gift-pop');
+    setTimeout(() => giftBox.classList.remove('gift-pop'), 150);
+    burstConfetti(window.innerWidth / 2, window.innerHeight / 2, 10, ['✨', '⭐', '❄️']);
+    const remain = 3 - giftClicks;
+    if (remain > 0) document.getElementById('gift-hint').textContent = `再點 ${remain} 下就打開囉！`;
+    else setTimeout(() => showStage('stage-game'), 300);
+  });
+
+  /* 5. 逃跑按鈕 */
+  const arena = document.getElementById('arena');
+  const yesBtn = document.getElementById('yes-btn');
+  const noBtn = document.getElementById('no-btn');
+  const subtitle = document.getElementById('subtitle');
+  const quotes = [
+    '咦？手滑了嗎？再按一次試試看',
+    '這個按鈕好像不太想被妳按到喔',
+    '不要考慮了啦，左邊那個比較好看！',
+    '它已經快縮到看不見囉～',
+    '乖乖按「好呀」就有禮物拿！'
+  ];
+  let noScale = 1, yesScale = 1, dodgeCount = 0;
+  function moveNoButton(clientX, clientY) {
+    noBtn.style.position = 'absolute';
+    const rect = arena.getBoundingClientRect();
+    const maxX = Math.max(10, rect.width - noBtn.offsetWidth);
+    const maxY = Math.max(10, rect.height - noBtn.offsetHeight);
+    let bestX = 0, bestY = 0, bestDist = -1;
+    for (let i = 0; i < 12; i++) {
+      const rx = Math.random() * maxX;
+      const ry = Math.random() * maxY;
+      const dist = Math.hypot(rect.left + rx - clientX, rect.top + ry - clientY);
+      if (dist > bestDist) { bestDist = dist; bestX = rx; bestY = ry; }
+    }
+    noBtn.style.left = `${bestX}px`;
+    noBtn.style.top = `${bestY}px`;
+    noScale = Math.max(0.65, noScale - 0.08);
+    yesScale = Math.min(1.85, yesScale + 0.14);
+    noBtn.style.transform = `scale(${noScale})`;
+    yesBtn.style.transform = `scale(${yesScale})`;
+    subtitle.textContent = quotes[dodgeCount % quotes.length];
+    dodgeCount++;
+  }
+  arena.addEventListener('mousemove', e => {
+    const r = noBtn.getBoundingClientRect();
+    if (Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < 85) {
+      moveNoButton(e.clientX, e.clientY);
+    }
+  });
+  noBtn.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const t = e.touches[0];
+    moveNoButton(t.clientX, t.clientY);
+  }, { passive: false });
+
+  yesBtn.addEventListener('click', () => {
+    burstConfetti(window.innerWidth / 2, window.innerHeight / 2, 32, ['❤️', '🎄', '🎁', '💖', '✨']);
+    showStage('stage-letter');
+  });
+
+  function burstConfetti(x, y, count, icons) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.textContent = icons[Math.floor(Math.random() * icons.length)];
+      el.style.left = `${x}px`; el.style.top = `${y}px`;
+      el.style.setProperty('--tx', `${(Math.random() - 0.5) * 320}px`);
+      el.style.setProperty('--ty', `${(Math.random() - 0.7) * 360}px`);
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+  }
+
+  /* 6. 拍立得輪播（PNG） */
+  const slides = [
+    { src: 'photo-1.png', fallback: '🎄❤️', caption: '2026.12.25 專屬聖誕節' },
+    { src: 'photo-2.png', fallback: '✈️🌍', caption: '一起去過的每一個地方' },
+    { src: 'photo-3.png', fallback: '🍽️✨', caption: '吃過最好吃的每一次晚餐' }
+  ];
+  let slideIdx = 0;
+  function renderSlide() {
+    const item = slides[slideIdx];
+    const media = document.getElementById('slide-media');
+    media.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = item.src;
+    img.alt = item.caption;
+    img.onerror = () => { media.textContent = item.fallback; };
+    media.appendChild(img);
+    document.getElementById('slide-caption').textContent = item.caption;
+    document.getElementById('slide-index').textContent = `${slideIdx + 1} / ${slides.length}`;
+  }
+  renderSlide();
+  document.getElementById('prev-slide').addEventListener('click', () => {
+    slideIdx = (slideIdx - 1 + slides.length) % slides.length; renderSlide();
+  });
+  document.getElementById('next-slide').addEventListener('click', () => {
+    slideIdx = (slideIdx + 1) % slides.length; renderSlide();
+  });
+
+  /* 7. 重玩（順便重新洗牌背景 Sticker 位置） */
+  document.getElementById('replay-btn').addEventListener('click', () => {
+    renderBgStickers();
+    inputCode = ''; updateDots();
+    giftClicks = 0; document.getElementById('gift-hint').textContent = '連點禮物盒 3 下拆開它！';
+    noScale = 1; yesScale = 1; dodgeCount = 0;
+    noBtn.style.position = 'static'; noBtn.style.transform = 'scale(1)';
+    yesBtn.style.transform = 'scale(1)';
+    subtitle.textContent = '今年聖誕節，也願意和我一起過嗎？';
+    document.querySelectorAll('.coupon').forEach(c => c.classList.remove('flipped'));
+    slideIdx = 0; renderSlide();
+    showStage('stage-lock');
+  });
+</script>
+</body>
+</html>
